@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forward Check</title>
+<style>
+  :root{
+    --ink:#16202b; --muted:#5b6b7c; --line:#dfe6ee; --bg:#f5f7fa; --card:#ffffff;
+    --high:#b42318; --highbg:#fef3f2; --med:#b54708; --medbg:#fffaeb;
+    --low:#175cd3; --lowbg:#eff8ff; --clear:#067647; --clearbg:#ecfdf3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-text-size-adjust:100%}
+  header{padding:28px 32px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:26px;letter-spacing:-.02em}
+  .sub{margin:6px 0 0;color:var(--muted);max-width:70ch}
+  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:22px 32px 40px;max-width:1400px}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  h2{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
+  textarea{width:100%;min-height:210px;resize:vertical;border:1px solid var(--line);border-radius:10px;
+    padding:14px;font:15px/1.6 inherit;color:var(--ink);background:#fcfdfe}
+  textarea:focus{outline:2px solid #b2ccff;outline-offset:1px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  button{border:0;border-radius:10px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+  .primary{background:#1f4bd8;color:#fff}
+  .primary:hover{background:#1a3fb6}
+  .ghost{background:#eef2f7;color:#31435a}
+  .ghost:hover{background:#e3e9f1}
+  .chips{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+  .chip{text-align:left;background:#f3f6fa;border:1px solid var(--line);color:#31435a;
+    font-weight:500;font-size:14px;padding:9px 12px;border-radius:9px;line-height:1.4}
+  .chip:hover{background:#e9eff7}
+  .verdict{border-radius:12px;padding:16px 18px;margin-bottom:16px}
+  .verdict .big{font-size:19px;font-weight:700;margin:0}
+  .verdict .why{margin:6px 0 0;font-size:14.5px}
+  .high{background:var(--highbg);color:var(--high)}
+  .medium{background:var(--medbg);color:var(--med)}
+  .low{background:var(--lowbg);color:var(--low)}
+  .clear{background:var(--clearbg);color:var(--clear)}
+  .meter{height:10px;border-radius:99px;background:#e7ecf3;overflow:hidden;margin:14px 0 4px}
+  .meter span{display:block;height:100%;width:0;transition:width .35s ease}
+  .meter.s-high span{background:var(--high)} .meter.s-medium span{background:var(--med)}
+  .meter.s-low span{background:var(--low)} .meter.s-clear span{background:var(--clear)}
+  .scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+  ul.signals{list-style:none;padding:0;margin:14px 0 0}
+  ul.signals li{border-top:1px solid var(--line);padding:12px 0}
+  ul.signals li:first-child{border-top:0}
+  .cat{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:2px 8px;border-radius:99px;background:#eef2f7;color:#41556d;margin-right:8px}
+  .label{font-weight:600}
+  .quote{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;background:#f4f7fb;
+    border-left:3px solid #c6d4e6;padding:6px 10px;margin:8px 0 6px;border-radius:0 6px 6px 0;color:#2a3b50;
+    white-space:pre-wrap;word-break:break-word}
+  .advice{color:var(--muted);font-size:14.5px;margin:0}
+  ol.steps{margin:10px 0 0;padding-left:22px}
+  ol.steps li{margin:7px 0}
+  .marked{font-size:15px;line-height:1.7;white-space:pre-wrap;background:#fbfcfe;border:1px dashed var(--line);
+    border-radius:10px;padding:14px;max-height:300px;overflow:auto;word-break:break-word}
+  mark{background:#ffe6a7;padding:0 2px;border-radius:3px}
+  .empty{color:var(--muted);font-size:15px}
+  footer{padding:0 32px 34px;color:var(--muted);font-size:13.5px;max-width:1400px}
+  footer p{margin:6px 0}
+  .tagline{font-size:12.5px;color:var(--muted);margin-top:10px}
+  @media (max-width:560px){
+    header{padding:18px 16px 14px}
+    h1{font-size:21px}
+    .sub{font-size:14.5px}
+    main{padding:14px 14px 26px;gap:14px}
+    .card{padding:14px;border-radius:12px}
+    textarea{min-height:170px;font-size:15px}
+    .verdict .big{font-size:17px}
+    .verdict .why{font-size:14px}
+    footer{padding:0 16px 26px}
+    .chip{font-size:13.5px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Forward Check</h1>
+  <p class="sub">Paste a forwarded message. This page shows what it is trying to do to you, and what to do about it. It reads English, Hinglish and Hindi wording. Nothing you paste leaves this browser.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>The message</h2>
+    <textarea id="input" placeholder="Paste the forwarded message here, or pick a sample below."></textarea>
+    <div class="row">
+      <button class="primary" id="check">Check it</button>
+      <button class="ghost" id="clear">Clear</button>
+      <span id="count" class="tagline"></span>
+    </div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="card">
+    <h2>What it is doing</h2>
+    <div id="out"><p class="empty">Nothing checked yet. Paste a message and press Check it.</p></div>
+  </section>
+</main>
+
+<footer>
+  <p><strong>What this is:</strong> a wording check. It looks for the patterns con artists use, and it explains each one it finds in the message itself.</p>
+  <p><strong>What it is not:</strong> a lie detector. A message with no signals can still be false, and a clumsy real message can look suspicious. Use it to slow down, not to decide alone.</p>
+  <p>Every sample in this page is written for the demo, and every link in them uses a reserved example domain that does not resolve. No real message, phone number or person is used anywhere.</p>
+</footer>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+  var F = window.ForwardCheck;
+  var input = document.getElementById('input');
+  var out = document.getElementById('out');
+  var chips = document.getElementById('chips');
+  var count = document.getElementById('count');
+
+  var VERDICT = {
+    high:   { title: 'Treat this as an attack',          why: 'Several strong signals together. The wording is built to get money, a code or silence out of you.' },
+    medium: { title: 'Stop and check before you act',    why: 'Enough signals here that acting on this message as written is risky.' },
+    low:    { title: 'A couple of soft signals',         why: 'Nothing decisive, but the message leans on pressure or forwarding.' },
+    clear:  { title: 'No strong signals in the wording', why: 'This check found no classic pattern. That is not a clean bill of health.' }
+  };
+
+  F.SAMPLES.forEach(function (s) {
+    var b = document.createElement('button');
+    b.className = 'chip';
+    b.setAttribute('data-id', s.id);
+    b.textContent = s.tag;
+    b.onclick = function () { input.value = s.text; count.textContent = input.value.length + ' characters'; input.focus(); };
+    chips.appendChild(b);
+  });
+
+  input.addEventListener('input', function () { count.textContent = input.value.length + ' characters'; });
+  document.getElementById('clear').onclick = function () {
+    input.value = ''; count.textContent = '';
+    out.innerHTML = '<p class="empty">Nothing checked yet. Paste a message and press Check it.</p>';
+    input.focus();
+  };
+  document.getElementById('check').onclick = run;
+
+  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function marked(text, spans) {
+    var html = '', at = 0;
+    spans.forEach(function (s) {
+      if (s[0] > at) { html += esc(text.slice(at, s[0])); }
+      html += '<mark>' + esc(text.slice(s[0], s[1])) + '</mark>';
+      at = s[1];
+    });
+    return html + esc(text.slice(at));
+  }
+
+  function run() {
+    var text = input.value.trim();
+    count.textContent = input.value.length + ' characters';
+    if (!text) { out.innerHTML = '<p class="empty">Nothing to check yet.</p>'; return; }
+    var r = F.analyze(text);
+    var v = VERDICT[r.level];
+    var html = '';
+    html += '<div class="verdict ' + r.level + '"><p class="big">' + v.title + '</p><p class="why">' + v.why + '</p></div>';
+    html += '<div class="meter s-' + r.level + '"><span style="width:' + r.score + '%"></span></div>';
+    html += '<div class="scale"><span>0 signals</span><span>' + r.score + ' / 100</span><span>many</span></div>';
+
+    if (r.findings.length) {
+      html += '<ul class="signals">';
+      r.findings.forEach(function (f) {
+        html += '<li><span class="cat">' + esc(f.cat) + '</span><span class="label">' + esc(f.label) + '</span>';
+        html += '<div class="quote">' + esc(f.match) + '</div>';
+        html += '<p class="advice">' + esc(f.advice) + '</p></li>';
+      });
+      html += '</ul>';
+    }
+
+    html += '<h2 style="margin-top:20px">What to do next</h2><ol class="steps">';
+    r.steps.forEach(function (s) { html += '<li>' + esc(s) + '</li>'; });
+    html += '</ol>';
+
+    html += '<h2 style="margin-top:20px">The message, with the signals marked</h2>';
+    html += '<div class="marked">' + marked(text, r.spans) + '</div>';
+
+    out.innerHTML = html;
+  }
+
+  /* Deep link replay: ?sample=kyc clicks that sample chip, then clicks Check it,
+     so the screenshot path goes through the same handlers a person's clicks do. */
+  var want = (location.search.match(/[?&]sample=([a-z0-9]+)/) || [])[1];
+  if (want) {
+    var chip = document.querySelector('.chip[data-id="' + want + '"]');
+    if (chip) { chip.click(); document.getElementById('check').click(); }
+  }
+})();
+</script>
+</body>
+</html>

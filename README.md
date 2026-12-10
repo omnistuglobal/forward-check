@@ -2,7 +2,7 @@
 
 A single page that reads a forwarded message and shows what the wording is trying to do: which manipulation patterns are present, where they are in the text, and what to do next.
 
-Private candidate build. Nothing is deployed, published, committed to a public repository, or submitted anywhere.
+Live at https://omnistuglobal.github.io/forward-check/ and submitted to three Devpost hackathons as of 11 Dec 2026. Source: https://github.com/omnistuglobal/forward-check (branch `gh-pages` is what the page serves; `main` is untouched).
 
 ## Run it
 
@@ -11,6 +11,16 @@ Open `index.html` in any browser. No server, no build step, no install. Works on
 Every sample in the page is written for the demo and marked "Synthetic". Every link inside a sample uses a reserved `.example` domain that does not resolve. No real message, phone number, brand or person appears anywhere.
 
 `?sample=kyc`, `?sample=hinglish`, `?sample=hindi`, `?sample=health`, `?sample=abuse` or `?sample=benign` opens the page, clicks that sample chip, and clicks Check it, so it goes through the same handlers a person's clicks do.
+
+## How it is tested
+
+`tests.js` is a hand-written suite of 31 messages: attacks in English, Hinglish and Hindi, ordinary messages that must not alarm anyone, warnings that name a tactic without using it, and two mixed cases. `node -e "var F=require('./engine.js'),T=require('./tests.js');console.log(T.run(F.analyze).passed)"` prints the pass count, and `verify.html` runs the same suite in the browser and shows each case.
+
+The suite is a regression check, not a benchmark. It says the engine still behaves the way these cases were written, not how it would do on a message nobody has written yet.
+
+## Negation awareness (11 Dec)
+
+The first version flagged a bank's own warning ("we will never ask for your OTP") as an attack. The engine now reads negation: a cue before the match in the same sentence ("never", "do not", "no payment", "mat", "nahi", "कभी नहीं"), or a cue just after it ("will never ask", "OTP mat batao"), marks the mention as a warning rather than a request. A warned-about mention carries about a fifteenth of the rule's weight, and the page lists those mentions separately so a reader can see them without mistaking them for an alarm. Two limits stay: a scam that opens with a fake warning is still caught only by its own request, and a warning that quotes a full scam sentence can still add points.
 
 ## What is actually working
 

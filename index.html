@@ -107,6 +107,7 @@
   <p><strong>What this is:</strong> a wording check. It looks for the patterns con artists use, and it explains each one it finds in the message itself.</p>
   <p><strong>What it is not:</strong> a lie detector. A message with no signals can still be false, and a clumsy real message can look suspicious. Use it to slow down, not to decide alone.</p>
   <p>Every sample in this page is written for the demo, and every link in them uses a reserved example domain that does not resolve. No real message, phone number or person is used anywhere.</p>
+  <p><a href="./verify.html">How it is tested</a> - a hand-written suite of 31 messages, run in your browser against the same engine.</p>
 </footer>
 
 <script src="engine.js"></script>
@@ -173,6 +174,12 @@
         html += '<p class="advice">' + esc(f.advice) + '</p></li>';
       });
       html += '</ul>';
+    }
+
+    if (r.warned && r.warned.length) {
+      html += '<p class="advice" style="margin-top:14px">This message also names a tactic in order to warn you about it (' +
+        r.warned.map(function (f) { return esc(f.label.toLowerCase()); }).join('; ') +
+        '). Naming a tactic is not using it, so those mentions count for very little here.</p>';
     }
 
     html += '<h2 style="margin-top:20px">What to do next</h2><ol class="steps">';

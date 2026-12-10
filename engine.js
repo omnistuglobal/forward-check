@@ -15,12 +15,12 @@
 
     { id: 'money', cat: 'Money', w: 30,
       label: 'Asks you to pay, transfer or share bank details',
-      re: /\b(pay|payment|transfer|send (rs|inr|money)|upi id|account number|ifsc|google pay|phonepe|paytm|deposit|processing fee|registration fee)\b|paise (bhejo|bhej do|transfer)|paisa bhejo|\bupi\b|खाता संख्या|पैसे भेज|पैसे भेजें|भुगतान करें|यूपीआई/gi,
+      re: /\b(pay|payment|transfer|send (rs|inr|money)|upi id|account number|ifsc|google pay|phonepe|paytm|deposit|processing fee|registration fee|\d{3,}\s*(rupaye|rupees|rs|inr)?\s*(bhejo|bhej do|transfer karo))\b|paise (bhejo|bhej do|transfer)|paisa bhejo|\bupi\b|खाता संख्या|पैसे भेज|पैसे भेजें|भुगतान करें|यूपीआई/gi,
       advice: 'Money sent on UPI or to an account is very hard to get back. Do not send anything before you have spoken to the person by phone.' },
 
     { id: 'urgency', cat: 'Pressure', w: 20,
       label: 'Pushes you to act immediately',
-      re: /\b(urgent|immediately|right now|within \d+ (hours?|minutes?)|today itself|(blocked|suspended|deactivated|closed|frozen) (today|tonight|immediately)|last chance|final notice|expires today|before it is too late|act now)\b|\b(turant|aaj hi|abhi|jaldi)\b|बंद हो जाएगा|तुरंत|आज ही|अभी|जल्दी/gi,
+      re: /\b(urgent|immediately|right now|within \d+ (hours?|minutes?)|today itself|(blocked|suspended|deactivated|closed|frozen) (today|tonight|immediately)|last chance|final notice|expires today|before it is too late|act now)\b|\b(turant|aaj hi|abhi hi)\b|\b(jaldi|abhi) (karo|karein|kijiye|karna)\b|बंद हो जाएगा|तुरंत|आज ही|अभी|जल्दी|band ho jayega|block ho jayega/gi,
       advice: 'Pressure is the tool of a scam. A real deadline survives a phone call and a night of sleep.' },
 
     { id: 'authority', cat: 'Impersonation', w: 25,
@@ -40,7 +40,7 @@
 
     { id: 'chain', cat: 'Chain letter', w: 15,
       label: 'Asks you to forward it to other people',
-      re: /\b(forward (this )?to (all|\d+)|share with (all|\d+) (your )?(contacts|friends|family)|send to 10 people|do not ignore|forward as received)\b|\b(sabko|sab logon ko|10 logon ko) (bhejo|forward)|forward karo|सभी को भेजें|सबको भेजें|फॉरवर्ड करें/gi,
+      re: /\b(forward (this )?to (all|\d+)|share (it |this )?with (all|\d+)[^.!?\n]{0,22}(contacts|friends|family|people)|send to 10 people|do not ignore|forward as received)\b|\b(sabko|sab logon ko|10 logon ko) (bhejo|forward)|forward karo|सभी को भेजें|सबको भेजें|फॉरवर्ड करें/gi,
       advice: 'A message that needs to be forwarded to work is almost never true. Forwarding spreads the harm.' },
 
     { id: 'secrecy', cat: 'Secrecy', w: 25,
@@ -84,6 +84,37 @@
       text: 'Hi ma, I will be late from college today. Please keep dinner aside and call me when you reach home. The bus was full so I am taking the next one.' }
   ];
 
+  /* Negation awareness. A message that warns about a tactic ("your bank will never
+     ask for your OTP") is not the same as one that uses it. If a cue sits before
+     the match in the same sentence, or a "never ask / will not call" cue follows
+     it closely, the mention counts as a warning and carries almost no weight. */
+  var NEG_BEFORE = /(never|do not|don't|does not|doesn't|will not|won't|no one|nobody|avoid|beware|watch out|mat\b|nahi\b|na kare|कभी नहीं|मत\b|न करें|बिलकुल न)/i;
+  var NEG_AFTER = /^[^.!?\u0964\n]{0,20}?(never|will not|won't|does not|doesn't)\s+(ask|call|request|need|want|message|send|share|tell|demand|charge)/i;
+  /* Hinglish and Hindi put the negation after the noun: "OTP mat batao",
+     "bank kabhi OTP nahi maangta". "nahi to" and "warna" mean "otherwise",
+     so they are not negations. */
+  var NEG_AFTER_HI = /^[^.!?\u0964\n]{0,22}?(kabhi\s+)?(nahi|mat)\b(?!\s*(to|warna))|^[^.!?\u0964\n]{0,22}?(नहीं|मत|कभी नहीं)/i;
+
+  function sentenceBounds(src, start, end) {
+    var from = 0, to = src.length, i;
+    for (i = start - 1; i >= 0; i -= 1) { if (/[.!?\u0964\n]/.test(src.charAt(i))) { from = i + 1; break; } }
+    for (i = end; i < src.length; i += 1) { if (/[.!?\u0964\n]/.test(src.charAt(i))) { to = i; break; } }
+    return [from, to];
+  }
+
+  function isNegated(src, index, len) {
+    var b = sentenceBounds(src, index, index + len);
+    var after = src.slice(index + len, b[1]);
+    var before = src.slice(b[0], index);
+    if (NEG_BEFORE.test(before)) { return true; }
+    /* "No payment is needed" puts the cue right before the matched noun. This is
+       checked separately so a cue inside the match ("do not ignore") is not read
+       as a negation of the match. */
+    if (/\bno\s+(payment|fee|charge|deposit|money|otp|pin|card|documents?|kyc)/i
+        .test(before + ' ' + src.slice(index, index + len))) { return true; }
+    return NEG_AFTER.test(after) || NEG_AFTER_HI.test(after);
+  }
+
   function analyze(text) {
     var src = String(text || '');
     var all = [];
@@ -95,13 +126,27 @@
         if (m[0].length === 0) { re.lastIndex += 1; continue; }
         var hit = m[0].replace(/[.,;:)\]\u0964]+$/, '');
         if (!hit) { continue; }
-        all.push({ id: r.id, cat: r.cat, label: r.label, w: r.w, match: hit, index: m.index, advice: r.advice });
+        var neg = isNegated(src, m.index, m[0].length);
+        all.push({
+          id: r.id, cat: neg ? 'Warning, not a request' : r.cat, label: r.label,
+          w: neg ? Math.max(2, Math.round(r.w * 0.15)) : r.w,
+          match: hit, index: m.index, negated: neg,
+          advice: neg
+            ? 'This names the tactic in order to warn you about it. Naming it is not the same as using it, so it counts for very little here.'
+            : r.advice
+        });
       }
     });
 
-    var seen = {}, findings = [];
+    /* One finding per rule, and a real mention beats a warned-about mention. */
+    var byId = {}, findings = [];
     all.sort(function (a, b) { return a.index - b.index; });
-    all.forEach(function (f) { if (!seen[f.id]) { seen[f.id] = true; findings.push(f); } });
+    all.forEach(function (f) {
+      var cur = byId[f.id];
+      if (!cur || (cur.negated && !f.negated)) { byId[f.id] = f; }
+    });
+    Object.keys(byId).forEach(function (k) { findings.push(byId[k]); });
+    findings.sort(function (a, b) { return a.index - b.index; });
 
     var score = Math.min(100, findings.reduce(function (a, f) { return a + f.w; }, 0));
     var level = score >= 60 ? 'high' : score >= 30 ? 'medium' : score >= 10 ? 'low' : 'clear';
@@ -110,8 +155,10 @@
 
     return {
       score: score, level: level, findings: findings, matches: all,
-      categories: cats, spans: merge(all.map(function (f) { return [f.index, f.index + f.match.length]; })),
-      steps: stepsFor(level, cats), chars: src.length
+      categories: cats,
+      spans: merge(all.filter(function (f) { return !f.negated; })
+        .map(function (f) { return [f.index, f.index + f.match.length]; })),
+      warned: findings.filter(function (f) { return f.negated; }), steps: stepsFor(level, cats), chars: src.length
     };
   }
 

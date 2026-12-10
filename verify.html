@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forward Check - how it is tested</title>
+<style>
+  :root{--ink:#16202b;--muted:#5b6b7c;--line:#dfe6ee;--bg:#f5f7fa;--card:#fff;--high:#b42318;--med:#b54708;--low:#175cd3;--clear:#067647}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{padding:26px 32px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:24px;letter-spacing:-.02em}
+  .sub{margin:8px 0 0;color:var(--muted);max-width:78ch}
+  main{padding:22px 32px 40px;max-width:1000px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+  .big{font-size:30px;font-weight:700;margin:0}
+  .big span{color:var(--muted);font-size:17px;font-weight:500}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{text-align:left;padding:9px 8px;border-top:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-top:0}
+  td.lvl{font-weight:600;white-space:nowrap}
+  .high{color:var(--high)}.medium{color:var(--med)}.low{color:var(--low)}.clear{color:var(--clear)}
+  .ok{color:var(--clear);font-weight:700}.fail{color:var(--high);font-weight:700}
+  .note{color:var(--muted);font-size:14px;margin:10px 0 0}
+  a{color:#1f4bd8}
+  @media (max-width:560px){
+    header{padding:18px 16px 12px}h1{font-size:20px}.sub{font-size:14.5px}
+    main{padding:14px 14px 26px}.card{padding:14px;border-radius:12px}
+    table{font-size:13.5px}th,td{padding:7px 6px}
+    .big{font-size:24px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>How Forward Check is tested</h1>
+  <p class="sub">Every message below was written for this page. Nothing is a real person's message, and every link uses a reserved <code>.example</code> domain that does not resolve. The page runs the same <code>engine.js</code> the checker uses, in your browser, and compares the verdict against the level the case was written to expect.</p>
+</header>
+<main>
+  <section class="card">
+    <p class="big" id="score">running...</p>
+    <p class="note" id="note">A hand-written regression suite, not a benchmark. It proves the engine still behaves the way it did when these cases were written. It says nothing about how it would do on messages nobody has written yet.</p>
+  </section>
+  <section class="card">
+    <table>
+      <thead><tr><th>Case</th><th>Language</th><th>Expected</th><th>Got</th><th>Score</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <p class="note"><a href="./index.html">Back to the checker</a></p>
+</main>
+<script src="engine.js"></script>
+<script src="tests.js"></script>
+<script>
+(function () {
+  var F = window.ForwardCheck, T = window.ForwardCheckTests;
+  var res = T.run(F.analyze);
+  document.getElementById('score').innerHTML = res.passed + ' of ' + res.total +
+    ' <span>cases behave as written' + (res.failed ? ', ' + res.failed + ' do not' : '') + '</span>';
+  var rows = document.getElementById('rows');
+  res.rows.forEach(function (r) {
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td>' + r.name + '</td>' +
+      '<td>' + r.lang + '</td>' +
+      '<td class="lvl ' + r.expect + '">' + r.expect + '</td>' +
+      '<td class="lvl ' + r.got + '">' + r.got + '</td>' +
+      '<td>' + r.score + '</td>' +
+      '<td class="' + (r.pass ? 'ok' : 'fail') + '">' + (r.pass ? 'pass' : 'fail') + '</td>';
+    rows.appendChild(tr);
+  });
+})();
+</script>
+</body>
+</html>

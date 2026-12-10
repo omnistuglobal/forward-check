@@ -47,16 +47,24 @@
       <tbody id="rows"></tbody>
     </table>
   </section>
+  <p class="note" id="build">build: loading</p>
   <p class="note"><a href="./index.html">Back to the checker</a></p>
 </main>
-<script src="engine.js?v=20261211b"></script>
-<script src="tests.js?v=20261211b"></script>
+<script src="engine.js?v=20261211c"></script>
+<script src="tests.js?v=20261211c"></script>
 <script>
 (function () {
   var F = window.ForwardCheck, T = window.ForwardCheckTests;
   var res = T.run(F.analyze);
   document.getElementById('score').innerHTML = res.passed + ' of ' + res.total +
     ' <span>cases behave as written' + (res.failed ? ', ' + res.failed + ' do not' : '') + '</span>';
+  /* Print what this browser actually loaded, so a screenshot of this page can be
+     checked against the build it claims to be. */
+  var eng = document.querySelector('script[src*="engine.js"]');
+  document.getElementById('build').textContent =
+    'This page: ' + location.href +
+    ' | engine file: ' + (eng ? eng.getAttribute('src') : 'none') +
+    ' | cases: ' + T.CASES.length;
   var rows = document.getElementById('rows');
   res.rows.forEach(function (r) {
     var tr = document.createElement('tr');

@@ -110,7 +110,7 @@
   <p><a href="./verify.html">How it is tested</a> - a hand-written suite of 31 messages, run in your browser against the same engine.</p>
 </footer>
 
-<script src="engine.js?v=20261211"></script>
+<script src="engine.js?v=20261211b"></script>
 <script>
 (function () {
   var F = window.ForwardCheck;
@@ -171,7 +171,8 @@
       r.findings.forEach(function (f) {
         html += '<li><span class="cat">' + esc(f.cat) + '</span><span class="label">' + esc(f.label) + '</span>';
         html += '<div class="quote">' + esc(f.match) + '</div>';
-        html += '<p class="advice">' + esc(f.advice) + '</p></li>';
+        if (f.advice) { html += '<p class="advice">' + esc(f.advice) + '</p>'; }
+        html += '</li>';
       });
       html += '</ul>';
     }

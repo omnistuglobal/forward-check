@@ -131,9 +131,9 @@
           id: r.id, cat: neg ? 'Warning, not a request' : r.cat, label: r.label,
           w: neg ? Math.max(2, Math.round(r.w * 0.15)) : r.w,
           match: hit, index: m.index, negated: neg,
-          advice: neg
-            ? 'This names the tactic in order to warn you about it. Naming it is not the same as using it, so it counts for very little here.'
-            : r.advice
+          /* A warned-about mention gets one shared explanation at the end of the
+             report, not a repeated paragraph under every line. */
+          advice: neg ? '' : r.advice
         });
       }
     });

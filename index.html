@@ -62,6 +62,21 @@
     border-radius:10px;padding:14px;max-height:300px;overflow:auto;word-break:break-word}
   mark{background:#ffe6a7;padding:0 2px;border-radius:3px}
   .empty{color:var(--muted);font-size:15px}
+  .compare{padding:20px 32px 0;max-width:1400px}
+  .compare h2{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 6px}
+  .cmp-lead{margin:0 0 14px;color:var(--muted);max-width:80ch;font-size:15px}
+  .cmp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+  @media (max-width:900px){.cmp-grid{grid-template-columns:1fr}}
+  .cmp-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+  .cmp-card.attack{border-color:#f0c6c1}
+  .cmp-card.real{border-color:#bfe3cf}
+  .cmp-tag{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+  .cmp-msg{margin:0;font-size:14.5px;line-height:1.55;color:#2a3b50;background:#f7f9fc;border-left:3px solid #c6d4e6;
+    padding:9px 11px;border-radius:0 6px 6px 0;white-space:pre-wrap;word-break:break-word}
+  .cmp-verdict{margin:0;font-weight:700;font-size:15px}
+  .cmp-verdict span{font-weight:500;color:var(--muted)}
+  .cmp-btn{align-self:flex-start;margin-top:2px}
+  .v-high{color:var(--high)} .v-medium{color:var(--med)} .v-low{color:var(--low)} .v-clear{color:var(--clear)}
   footer{padding:0 32px 34px;color:var(--muted);font-size:13.5px;max-width:1400px}
   footer p{margin:6px 0}
   .tagline{font-size:12.5px;color:var(--muted);margin-top:10px}
@@ -70,6 +85,9 @@
     h1{font-size:21px}
     .sub{font-size:14.5px}
     main{padding:14px 14px 26px;gap:14px}
+    .compare{padding:14px 14px 0}
+    .cmp-lead{font-size:14px}
+    .cmp-msg{font-size:14px}
     .card{padding:14px;border-radius:12px}
     textarea{min-height:170px;font-size:15px}
     .verdict .big{font-size:17px}
@@ -84,6 +102,25 @@
   <h1>Forward Check</h1>
   <p class="sub">Paste a forwarded message. This page shows what it is trying to do to you, and what to do about it. It reads English, Hinglish and Hindi wording. Nothing you paste leaves this browser.</p>
 </header>
+
+<section class="compare">
+  <h2>Two messages about your bank</h2>
+  <p class="cmp-lead">Both talk about KYC, an OTP and a blocked account. One is the bank warning you. The other is someone pretending to be the bank. The checker gives them different verdicts, and the reason is one word: who is asking.</p>
+  <div class="cmp-grid">
+    <article class="cmp-card real">
+      <p class="cmp-tag">A real warning</p>
+      <p class="cmp-msg" id="cmp-real-msg"></p>
+      <p class="cmp-verdict" id="cmp-real-v"></p>
+      <button class="ghost cmp-btn" data-cmp="real">Check this one</button>
+    </article>
+    <article class="cmp-card attack">
+      <p class="cmp-tag">An attack</p>
+      <p class="cmp-msg" id="cmp-attack-msg"></p>
+      <p class="cmp-verdict" id="cmp-attack-v"></p>
+      <button class="ghost cmp-btn" data-cmp="attack">Check this one</button>
+    </article>
+  </div>
+</section>
 
 <main>
   <section class="card">
@@ -110,7 +147,7 @@
   <p><a href="./verify.html">How it is tested</a> - a hand-written suite of 31 messages, run in your browser against the same engine.</p>
 </footer>
 
-<script src="engine.js?v=20261211c"></script>
+<script src="engine.js?v=20261211d"></script>
 <script>
 (function () {
   var F = window.ForwardCheck;
@@ -125,6 +162,27 @@
     low:    { title: 'A couple of soft signals',         why: 'Nothing decisive, but the message leans on pressure or forwarding.' },
     clear:  { title: 'No strong signals in the wording', why: 'This check found no classic pattern. That is not a clean bill of health.' }
   };
+
+  /* The side-by-side pair. Both verdicts are computed here by the same engine the
+     checker uses, so the numbers on the page cannot drift from the real behaviour. */
+  var PAIR = {
+    real: 'Your bank will never ask for your OTP or PIN. If someone calls asking for it, that call is a fraud. Report it on 1930.',
+    attack: 'Your account will be blocked today. Complete KYC immediately: http://kyc-update.example/verify and share the OTP so our bank officer can confirm your identity.'
+  };
+  Object.keys(PAIR).forEach(function (k) {
+    var text = PAIR[k], r = F.analyze(text), v = VERDICT[r.level];
+    document.getElementById('cmp-' + k + '-msg').textContent = text;
+    document.getElementById('cmp-' + k + '-v').innerHTML =
+      '<span class="v-' + r.level + '">' + v.title + '</span> <span>' + r.score + ' / 100</span>';
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.cmp-btn'), function (b) {
+    b.onclick = function () {
+      input.value = PAIR[b.getAttribute('data-cmp')];
+      count.textContent = input.value.length + ' characters';
+      run();
+      out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+  });
 
   F.SAMPLES.forEach(function (s) {
     var b = document.createElement('button');
